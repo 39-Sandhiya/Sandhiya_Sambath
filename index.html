@@ -1,0 +1,2017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sandhiya S · Neural Embedded Systems Engineer</title>
+    <style>
+        /* ==================== RESET & BASE ==================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none; /* Hide default cursor */
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            overflow: hidden;
+            background: #0a0c0f;
+            color: #ffffff;
+        }
+
+        /* ==================== ROBOT CURSOR ==================== */
+        .robot-cursor {
+            position: fixed;
+            width: 40px;
+            height: 40px;
+            pointer-events: none;
+            z-index: 10000;
+            transform: translate(-50%, -50%);
+            transition: transform 0.1s ease;
+            filter: drop-shadow(0 0 20px var(--primary-glow));
+            animation: robotFloat 2s infinite;
+        }
+
+        .robot-cursor svg {
+            width: 100%;
+            height: 100%;
+            fill: var(--primary-glow);
+        }
+
+        .cursor-trail {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: var(--primary-glow);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.5;
+            filter: blur(2px);
+            animation: trailFade 1s forwards;
+        }
+
+        @keyframes robotFloat {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+        }
+
+        @keyframes trailFade {
+            0% { opacity: 0.5; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0); }
+        }
+
+        /* ==================== THEME VARIABLES ==================== */
+        :root {
+            --primary-glow: #00ff9d;
+            --secondary-glow: #0066ff;
+            --neural-path: #ff3366;
+            --node-color: #00ff9d;
+            --bg-start: #0a1f1a;
+            --bg-end: #000000;
+            --glass-bg: rgba(10, 20, 30, 0.2);
+            --border-glow: rgba(0, 255, 157, 0.3);
+        }
+
+        body.theme-pink {
+            --primary-glow: #ff99cc;
+            --neural-path: #ff3366;
+            --node-color: #ff99cc;
+            --bg-start: #1a0f1a;
+            --bg-end: #050308;
+            --border-glow: rgba(255, 51, 102, 0.3);
+        }
+
+        body.theme-blue {
+            --primary-glow: #3a86ff;
+            --neural-path: #ffbe0b;
+            --node-color: #3a86ff;
+            --bg-start: #0a1a2f;
+            --bg-end: #000510;
+            --border-glow: rgba(58, 134, 255, 0.3);
+        }
+
+        /* ==================== LOADER SCREEN ==================== */
+        #neural-loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 1s ease;
+        }
+
+        .loader-content {
+            text-align: center;
+            z-index: 10;
+        }
+
+        .loader-network {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+
+        .loader-node {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: var(--primary-glow);
+            border-radius: 50%;
+            box-shadow: 0 0 30px var(--primary-glow);
+            animation: loaderPulse 1.5s infinite;
+        }
+
+        .loader-node:nth-child(1) { top: 50%; left: 50%; transform: translate(-50%, -50%); animation-delay: 0s; }
+        .loader-node:nth-child(2) { top: 20%; left: 30%; animation-delay: 0.2s; }
+        .loader-node:nth-child(3) { top: 30%; right: 30%; animation-delay: 0.4s; }
+        .loader-node:nth-child(4) { bottom: 20%; left: 40%; animation-delay: 0.6s; }
+        .loader-node:nth-child(5) { bottom: 30%; right: 40%; animation-delay: 0.8s; }
+        .loader-node:nth-child(6) { top: 40%; left: 20%; animation-delay: 1s; }
+        .loader-node:nth-child(7) { top: 45%; right: 20%; animation-delay: 1.2s; }
+
+        .loader-text {
+            color: var(--primary-glow);
+            font-size: 1.5rem;
+            letter-spacing: 4px;
+            margin-top: 20px;
+            text-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .loader-progress {
+            width: 300px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 20px auto;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .loader-bar {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: var(--primary-glow);
+            animation: loadBar 3s linear forwards;
+        }
+
+        @keyframes loaderPulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.5); opacity: 1; }
+        }
+
+        @keyframes loadBar {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        /* ==================== MAIN APP ==================== */
+        #app {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        /* ==================== NEURAL CANVAS ==================== */
+        #neuralCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            pointer-events: auto;
+            z-index: 1;
+        }
+
+        /* ==================== COMMAND CENTER ==================== */
+        .command-center {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            padding: 15px;
+            width: 300px;
+            box-shadow: 0 0 30px rgba(0, 255, 157, 0.2);
+        }
+
+        .command-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary-glow);
+            font-size: 0.8rem;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #commandInput {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--border-glow);
+            color: white;
+            font-size: 1rem;
+            padding: 8px 0;
+            outline: none;
+            font-family: 'Courier New', monospace;
+        }
+
+        .command-suggestions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .suggestion {
+            padding: 4px 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            font-size: 0.7rem;
+            color: var(--primary-glow);
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .suggestion:hover {
+            border-color: var(--primary-glow);
+            transform: scale(1.05);
+        }
+
+        /* ==================== CONTROL PANEL ==================== */
+        .control-panel {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-glow);
+            border-radius: 50px;
+            padding: 10px 20px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .theme-toggle {
+            display: flex;
+            gap: 10px;
+        }
+
+        .theme-btn {
+            padding: 5px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+            color: white;
+        }
+
+        .theme-btn.active {
+            background: var(--primary-glow);
+            color: black;
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .theme-btn[data-theme="pink"] { background: rgba(255, 153, 204, 0.2); }
+        .theme-btn[data-theme="blue"] { background: rgba(58, 134, 255, 0.2); }
+        .theme-btn[data-theme="robotic"] { background: rgba(0, 255, 157, 0.2); }
+
+        .sound-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .sound-icon {
+            font-size: 1.2rem;
+        }
+
+        /* ==================== TAGLINE ==================== */
+        .tagline {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+            text-align: right;
+            color: var(--primary-glow);
+            text-shadow: 0 0 10px var(--primary-glow);
+            font-size: 1rem;
+            letter-spacing: 2px;
+        }
+
+        .tagline-small {
+            font-size: 0.7rem;
+            opacity: 0.7;
+        }
+
+        /* ==================== SECTIONS ==================== */
+        .sections-container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            pointer-events: none;
+        }
+
+        .section {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            min-height: 100vh;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.8s ease, visibility 0.8s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            pointer-events: none;
+        }
+
+        .section.active {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: all;
+        }
+
+        /* Section Backgrounds */
+        #home { background: linear-gradient(135deg, rgba(0,0,0,0.7), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=1200&q=80') center/cover; }
+        #about { background: linear-gradient(135deg, rgba(0,0,0,0.8), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?auto=format&fit=crop&w=1200&q=80') center/cover; }
+        #skills { background: linear-gradient(135deg, rgba(0,0,0,0.8), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1581092335742-2a9c3e6f4b0f?auto=format&fit=crop&w=1200&q=80') center/cover; }
+        #internship { background: linear-gradient(135deg, rgba(0,0,0,0.8), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?auto=format&fit=crop&w=1200&q=80') center/cover; }
+        #projects { background: linear-gradient(135deg, rgba(0,0,0,0.8), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1581092335742-2a9c3e6f4b0f?auto=format&fit=crop&w=1200&q=80') center/cover; }
+        #achievements { background: linear-gradient(135deg, rgba(0,0,0,0.8), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?auto=format&fit=crop&w=1200&q=80') center/cover; }
+        #contact { background: linear-gradient(135deg, rgba(0,0,0,0.8), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1581092335742-2a9c3e6f4b0f?auto=format&fit=crop&w=1200&q=80') center/cover; }
+        #feedback { background: linear-gradient(135deg, rgba(0,0,0,0.8), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?auto=format&fit=crop&w=1200&q=80') center/cover; }
+
+        .glass-card {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glow);
+            border-radius: 30px;
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+            box-shadow: 0 0 50px rgba(0, 255, 157, 0.2);
+            animation: cardFloat 6s infinite;
+        }
+
+        @keyframes cardFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* ==================== HOME SECTION ==================== */
+        .home-content {
+            text-align: center;
+        }
+
+        .neural-name {
+            font-size: 5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff, var(--primary-glow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            animation: nameReveal 2s ease;
+        }
+
+        @keyframes nameReveal {
+            0% { opacity: 0; transform: scale(0.8); letter-spacing: 30px; }
+            100% { opacity: 1; transform: scale(1); letter-spacing: normal; }
+        }
+
+        .title-rotate {
+            height: 60px;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .rotating-title {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            opacity: 0;
+            font-size: 1.8rem;
+            color: var(--primary-glow);
+            animation: rotateTitles 12s infinite;
+        }
+
+        .rotating-title:nth-child(1) { animation-delay: 0s; }
+        .rotating-title:nth-child(2) { animation-delay: 4s; }
+        .rotating-title:nth-child(3) { animation-delay: 8s; }
+
+        @keyframes rotateTitles {
+            0%, 33% { opacity: 0; transform: translateY(20px); }
+            5%, 28% { opacity: 1; transform: translateY(0); }
+            33.1%, 100% { opacity: 0; transform: translateY(-20px); }
+        }
+
+        .vision-text {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            margin: 30px 0;
+            color: #ffffff;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .neural-button {
+            position: relative;
+            background: transparent;
+            border: 2px solid var(--primary-glow);
+            color: var(--primary-glow);
+            font-size: 1.2rem;
+            padding: 15px 40px;
+            border-radius: 50px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.3s;
+            margin: 30px 0;
+        }
+
+        .neural-button:hover {
+            background: var(--primary-glow);
+            color: black;
+            box-shadow: 0 0 40px var(--primary-glow);
+            transform: scale(1.05);
+        }
+
+        .stats-mini {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            margin-top: 30px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            color: var(--primary-glow);
+            text-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+
+        /* ==================== ABOUT SECTION (UPDATED CONTENT) ==================== */
+        .about-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .about-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            padding: 25px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .about-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 30px var(--border-glow);
+        }
+
+        .about-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+
+        .about-card h3 {
+            color: var(--primary-glow);
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        .about-card p {
+            color: #ccc;
+            line-height: 1.6;
+            font-size: 0.9rem;
+        }
+
+        .education-details {
+            grid-column: span 2;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            padding: 25px;
+            margin-top: 10px;
+        }
+
+        .education-details h3 {
+            color: var(--primary-glow);
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .edu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .edu-item:last-child {
+            border-bottom: none;
+        }
+
+        .edu-degree {
+            color: white;
+            font-weight: 500;
+        }
+
+        .edu-score {
+            color: var(--primary-glow);
+            font-weight: 600;
+        }
+
+        .philosophy-quote {
+            text-align: center;
+            font-size: 1.2rem;
+            font-style: italic;
+            color: var(--primary-glow);
+            margin-top: 30px;
+            padding: 20px;
+            border-top: 1px solid var(--border-glow);
+            cursor: pointer;
+        }
+
+        /* ==================== SKILLS SECTION ==================== */
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .skill-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glow);
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .skill-item:hover {
+            transform: scale(1.02);
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 30px var(--border-glow);
+        }
+
+        .skill-name {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            color: white;
+            font-weight: 600;
+        }
+
+        /* ==================== PROJECTS SECTION ==================== */
+        .project-carousel {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .carousel-arrow {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: transparent;
+            border: 2px solid var(--primary-glow);
+            color: var(--primary-glow);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .carousel-arrow:hover {
+            background: var(--primary-glow);
+            color: black;
+            transform: scale(1.1);
+        }
+
+        .project-card {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid var(--primary-glow);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .project-card h3 {
+            color: var(--primary-glow);
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+        }
+
+        .project-details {
+            list-style: none;
+            color: #ccc;
+            line-height: 2;
+        }
+
+        .project-details li {
+            margin: 10px 0;
+            font-size: 1rem;
+        }
+
+        .carousel-indicators {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .indicator {
+            width: 30px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .indicator.active {
+            background: var(--primary-glow);
+            width: 50px;
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        /* ==================== ACHIEVEMENTS SECTION ==================== */
+        .achievements-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .achievement-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glow);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .achievement-item:hover {
+            transform: scale(1.05);
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 30px var(--border-glow);
+        }
+
+        .achievement-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+
+        .achievement-item h3 {
+            color: var(--primary-glow);
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .achievement-item p {
+            color: #ccc;
+            font-size: 0.9rem;
+        }
+
+        /* ==================== INTERNSHIP SECTION ==================== */
+        .internship-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .internship-visual {
+            height: 300px;
+            background: linear-gradient(135deg, #003344, #001122), url('https://images.rawpixel.com/image_800/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcm0yMjJiYXRjaDUta3VsLTM2LmpwZw.jpg');
+            background-size: cover;
+            background-position: center;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid var(--primary-glow);
+            animation: industrialPulse 4s infinite;
+        }
+
+        @keyframes industrialPulse {
+            0%, 100% { box-shadow: 0 0 30px var(--primary-glow); }
+            50% { box-shadow: 0 0 60px var(--primary-glow); }
+        }
+
+        .internship-visual::after {
+            content: '⚡ SALEM STEEL PLANT ⚡';
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-shadow: 0 0 10px var(--primary-glow);
+            background: rgba(0,0,0,0.5);
+            padding: 10px 20px;
+            border-radius: 30px;
+            backdrop-filter: blur(5px);
+        }
+
+        .internship-details {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .internship-detail {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glow);
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .internship-detail:hover {
+            transform: translateX(10px);
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 30px var(--border-glow);
+        }
+
+        .internship-detail h4 {
+            color: var(--primary-glow);
+            margin-bottom: 10px;
+        }
+
+        .internship-detail p {
+            color: #ccc;
+            line-height: 1.6;
+        }
+
+        /* ==================== CONTACT SECTION ==================== */
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .contact-item {
+            text-align: center;
+        }
+
+        .contact-link {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glow);
+            border-radius: 15px;
+            color: white;
+            text-decoration: none;
+            transition: all 0.3s;
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .contact-link:hover {
+            background: var(--primary-glow);
+            color: black;
+            transform: translateY(-5px);
+            box-shadow: 0 0 40px var(--primary-glow);
+        }
+
+        .contact-icon {
+            font-size: 2.5rem;
+        }
+
+        /* ==================== FEEDBACK SECTION ==================== */
+        .feedback-container {
+            text-align: center;
+        }
+
+        .feedback-title {
+            font-size: 2rem;
+            color: var(--primary-glow);
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .rating-stars {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .star {
+            font-size: 3rem;
+            cursor: pointer;
+            color: rgba(255,255,255,0.3);
+            transition: all 0.3s;
+        }
+
+        .star:hover,
+        .star.active {
+            color: var(--primary-glow);
+            text-shadow: 0 0 30px var(--primary-glow);
+            transform: scale(1.2);
+        }
+
+        .feedback-options {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .feedback-option {
+            padding: 15px 30px;
+            border: 2px solid var(--border-glow);
+            border-radius: 50px;
+            background: transparent;
+            color: white;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .feedback-option:hover {
+            border-color: var(--primary-glow);
+            background: var(--primary-glow);
+            color: black;
+            transform: scale(1.05);
+            box-shadow: 0 0 30px var(--primary-glow);
+        }
+
+        .feedback-message {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 15px;
+            background: rgba(255,255,255,0.05);
+            color: var(--primary-glow);
+            font-size: 1.2rem;
+            animation: fadeInUp 0.5s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ==================== SPEECH INDICATOR ==================== */
+        .speaking-indicator {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid var(--primary-glow);
+            border-radius: 50px;
+            padding: 20px 40px;
+            color: var(--primary-glow);
+            font-size: 1.2rem;
+            z-index: 10001;
+            display: none;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 0 50px var(--primary-glow);
+            animation: speakPulse 1s infinite;
+        }
+
+        @keyframes speakPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+
+        .speaking-indicator.active {
+            display: flex;
+        }
+
+        .speaking-wave {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .speaking-wave span {
+            width: 5px;
+            height: 20px;
+            background: var(--primary-glow);
+            animation: wave 0.5s infinite;
+        }
+
+        .speaking-wave span:nth-child(2) { animation-delay: 0.1s; }
+        .speaking-wave span:nth-child(3) { animation-delay: 0.2s; }
+        .speaking-wave span:nth-child(4) { animation-delay: 0.3s; }
+        .speaking-wave span:nth-child(5) { animation-delay: 0.4s; }
+
+        @keyframes wave {
+            0%, 100% { height: 10px; }
+            50% { height: 30px; }
+        }
+
+        /* ==================== RESPONSIVE ==================== */
+        @media (max-width: 768px) {
+            .glass-card {
+                padding: 20px;
+                margin: 10px;
+            }
+
+            .neural-name {
+                font-size: 3rem;
+            }
+
+            .rotating-title {
+                font-size: 1.2rem;
+            }
+
+            .about-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .education-details {
+                grid-column: span 1;
+            }
+
+            .internship-content {
+                grid-template-columns: 1fr;
+            }
+
+            .command-center {
+                width: calc(100% - 60px);
+                left: 30px;
+            }
+
+            .control-panel {
+                flex-direction: column;
+                top: 20px;
+                right: 20px;
+                border-radius: 20px;
+            }
+
+            .tagline {
+                bottom: 100px;
+                right: 20px;
+            }
+
+            .rating-stars {
+                gap: 10px;
+            }
+
+            .star {
+                font-size: 2rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .neural-name {
+                font-size: 2rem;
+            }
+
+            .stats-mini {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .project-carousel {
+                flex-direction: column;
+            }
+
+            .carousel-arrow {
+                width: 40px;
+                height: 40px;
+            }
+
+            .feedback-options {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .feedback-option {
+                width: 100%;
+                max-width: 250px;
+            }
+        }
+
+        /* ==================== PARTICLES ==================== */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            background: var(--primary-glow);
+            border-radius: 50%;
+            animation: particleFade 1s ease forwards;
+        }
+
+        @keyframes particleFade {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        /* ==================== SECTION TITLE ==================== */
+        .section-title {
+            font-size: 2.5rem;
+            text-align: center;
+            color: var(--primary-glow);
+            text-shadow: 0 0 20px var(--primary-glow);
+            margin-bottom: 30px;
+            letter-spacing: 2px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="theme-robotic">
+    <!-- ROBOT CURSOR -->
+    <div class="robot-cursor" id="robotCursor">
+        <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="40" r="15" fill="currentColor"/>
+            <rect x="35" y="50" width="30" height="30" fill="currentColor" rx="5"/>
+            <circle cx="35" cy="40" r="5" fill="white"/>
+            <circle cx="65" cy="40" r="5" fill="white"/>
+            <circle cx="35" cy="40" r="2" fill="black"/>
+            <circle cx="65" cy="40" r="2" fill="black"/>
+            <rect x="45" y="60" width="10" height="15" fill="currentColor"/>
+            <line x1="20" y1="70" x2="35" y2="70" stroke="currentColor" stroke-width="5"/>
+            <line x1="65" y1="70" x2="80" y2="70" stroke="currentColor" stroke-width="5"/>
+            <circle cx="50" cy="25" r="3" fill="white" class="antenna-glow"/>
+        </svg>
+    </div>
+
+    <!-- SPEAKING INDICATOR -->
+    <div class="speaking-indicator" id="speakingIndicator">
+        <span>🔊 SPEAKING</span>
+        <div class="speaking-wave">
+            <span></span><span></span><span></span><span></span><span></span>
+        </div>
+    </div>
+
+    <!-- LOADER SCREEN -->
+    <div id="neural-loader">
+        <div class="loader-content">
+            <div class="loader-network">
+                <div class="loader-node"></div>
+                <div class="loader-node"></div>
+                <div class="loader-node"></div>
+                <div class="loader-node"></div>
+                <div class="loader-node"></div>
+                <div class="loader-node"></div>
+                <div class="loader-node"></div>
+            </div>
+            <div class="loader-text">SYNAPSE LINK · ESTABLISHING NEURAL PATHWAYS</div>
+            <div class="loader-progress">
+                <div class="loader-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="app">
+        <!-- COMMAND CENTER -->
+        <div class="command-center">
+            <div class="command-header">
+                <span>⚡ NEURAL COMMAND v1.0</span>
+            </div>
+            <input type="text" id="commandInput" placeholder="Enter command..." autocomplete="off">
+            <div class="command-suggestions">
+                <span class="suggestion" data-cmd="home">home</span>
+                <span class="suggestion" data-cmd="about">about</span>
+                <span class="suggestion" data-cmd="skills">skills</span>
+                <span class="suggestion" data-cmd="projects">projects</span>
+                <span class="suggestion" data-cmd="internship">internship</span>
+                <span class="suggestion" data-cmd="achievements">achievements</span>
+                <span class="suggestion" data-cmd="contact">contact</span>
+                <span class="suggestion" data-cmd="feedback">feedback</span>
+            </div>
+        </div>
+
+        <!-- CONTROL PANEL -->
+        <div class="control-panel">
+            <div class="theme-toggle">
+                <span class="theme-btn active" data-theme="robotic">🤖</span>
+                <span class="theme-btn" data-theme="pink">🌸</span>
+                <span class="theme-btn" data-theme="blue">💠</span>
+            </div>
+            <div class="sound-control" id="soundToggle">
+                <span class="sound-icon">🔊</span>
+            </div>
+        </div>
+
+        <!-- TAGLINE -->
+        <div class="tagline">
+            <div>"Where Intelligence Meets Embedded Innovation"</div>
+            <div class="tagline-small">// INDUSTRY 4.0 READY //</div>
+        </div>
+
+        <!-- NEURAL CANVAS -->
+        <canvas id="neuralCanvas"></canvas>
+
+        <!-- SECTIONS -->
+        <div class="sections-container">
+            <!-- HOME -->
+            <section id="home" class="section active">
+                <div class="glass-card">
+                    <div class="home-content">
+                        <h1 class="neural-name">SANDHIYA S</h1>
+                        <div class="title-rotate">
+                            <div class="rotating-title">Embedded Systems Engineer</div>
+                            <div class="rotating-title">AI + STM32 Innovator</div>
+                            <div class="rotating-title">Industry 4.0 Explorer</div>
+                        </div>
+                        <p class="vision-text">Architecting intelligent systems that bridge hardware, software, and real-world transformation. Visionary engineer with a passion for building innovative embedded solutions.</p>
+                        <button class="neural-button" id="activateNeural">ACTIVATE NEURAL INTERFACE</button>
+                        <div class="stats-mini">
+                            <div class="stat-item">
+                                <div class="stat-value">100%</div>
+                                <div class="stat-label">SSLC</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">94.16%</div>
+                                <div class="stat-label">HSC</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">8.3</div>
+                                <div class="stat-label">CGPA</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ABOUT (UPDATED CONTENT) -->
+            <section id="about" class="section">
+                <div class="glass-card">
+                    <h2 class="section-title">⚡ ABOUT ME ⚡</h2>
+                    <div class="about-grid">
+                        <div class="about-card">
+                            <div class="about-icon">🎓</div>
+                            <h3>B.E ECE</h3>
+                            <p>Government College of Engineering, Salem<br>CGPA: 8.3</p>
+                        </div>
+                        <div class="about-card">
+                            <div class="about-icon">🏆</div>
+                            <h3>Academic Excellence</h3>
+                            <p>SSLC: 100%<br>HSC: 94.16%</p>
+                        </div>
+                        <div class="about-card">
+                            <div class="about-icon">💡</div>
+                            <h3>Innovation Philosophy</h3>
+                            <p>Deep understanding of hardware and software integration. Every line of code considers the physical world it will control.</p>
+                        </div>
+                        <div class="about-card">
+                            <div class="about-icon">🔧</div>
+                            <h3>Technical Passion</h3>
+                            <p>Embedded systems, STM32, IoT, and AI-driven solutions for real-world problems.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="education-details">
+                        <h3>📚 Educational Journey</h3>
+                        <div class="edu-item">
+                            <span class="edu-degree">B.E Electronics and Communication Engineering</span>
+                            <span class="edu-score">CGPA 8.3</span>
+                        </div>
+                        <div class="edu-item">
+                            <span class="edu-degree">Higher Secondary (HSC)</span>
+                            <span class="edu-score">94.16%</span>
+                        </div>
+                        <div class="edu-item">
+                            <span class="edu-degree">Secondary (SSLC)</span>
+                            <span class="edu-score">100%</span>
+                        </div>
+                    </div>
+
+                    <div class="philosophy-quote">
+                        "I'm not just an engineer; I'm a systems thinker building intelligent systems that connect hardware, software, and real-world impact."
+                    </div>
+                </div>
+            </section>
+
+            <!-- SKILLS -->
+            <section id="skills" class="section">
+                <div class="glass-card">
+                    <h2 class="section-title">🔧 NEURAL SKILL MATRIX 🔧</h2>
+                    <div class="skills-grid" id="skillsContainer"></div>
+                </div>
+            </section>
+
+            <!-- INTERNSHIP -->
+            <section id="internship" class="section">
+                <div class="glass-card">
+                    <h2 class="section-title">🏭 INDUSTRIAL IMMERSION 🏭</h2>
+                    <div class="internship-content">
+                        <div class="internship-visual"></div>
+                        <div class="internship-details">
+                            <div class="internship-detail">
+                                <h4>⚡ Industrial Power Distribution</h4>
+                                <p>Exposure to large-scale power systems and switchgear at SAIL</p>
+                            </div>
+                            <div class="internship-detail">
+                                <h4>🔧 Electrical Safety Protocols</h4>
+                                <p>Learned industrial safety standards and compliance procedures</p>
+                            </div>
+                            <div class="internship-detail">
+                                <h4>📊 Real-time Maintenance Workflow</h4>
+                                <p>Observed CMMS workflow optimization and predictive scheduling</p>
+                            </div>
+                            <div class="internship-detail">
+                                <h4>🏭 Heavy Equipment Monitoring</h4>
+                                <p>11kV switchgear, protection relays, and transformer monitoring systems</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PROJECTS -->
+            <section id="projects" class="section">
+                <div class="glass-card">
+                    <h2 class="section-title">🚀 INNOVATION LAB 🚀</h2>
+                    <div class="project-carousel">
+                        <button class="carousel-arrow" id="prevProject">←</button>
+                        <div class="project-card" id="projectCard"></div>
+                        <button class="carousel-arrow" id="nextProject">→</button>
+                    </div>
+                    <div class="carousel-indicators" id="projectIndicators"></div>
+                </div>
+            </section>
+
+            <!-- ACHIEVEMENTS -->
+            <section id="achievements" class="section">
+                <div class="glass-card">
+                    <h2 class="section-title">🏆 ACHIEVEMENTS 🏆</h2>
+                    <div class="achievements-list" id="achievementsContainer">
+                        <div class="achievement-item">
+                            <div class="achievement-icon">🔧</div>
+                            <h3>Smart Embedded Systems Workshop</h3>
+                            <p>STM32 + NanoEdge AI certification</p>
+                        </div>
+                        <div class="achievement-item">
+                            <div class="achievement-icon">🥉</div>
+                            <h3>3rd Place National Symposium</h3>
+                            <p>Paper presentation on embedded systems</p>
+                        </div>
+                        <div class="achievement-item">
+                            <div class="achievement-icon">💡</div>
+                            <h3>Innovation Sprint Participant</h3>
+                            <p>Top 5 finalist - edge AI solutions</p>
+                        </div>
+                        <div class="achievement-item">
+                            <div class="achievement-icon">🌐</div>
+                            <h3>Industry 4.0 Hackathon</h3>
+                            <p>Competitor in industrial automation challenge</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CONTACT -->
+            <section id="contact" class="section">
+                <div class="glass-card">
+                    <h2 class="section-title">📡 CONNECT / TRANSMIT 📡</h2>
+                    <div class="contact-grid">
+                        <div class="contact-item">
+                            <a href="https://linkedin.com/in/sandhiya-s-25may2006" target="_blank" class="contact-link">
+                                <span class="contact-icon">🔗</span>
+                                <span>LinkedIn</span>
+                            </a>
+                        </div>
+                        <div class="contact-item">
+                            <a href="https://github.com/39-Sandhiya" target="_blank" class="contact-link">
+                                <span class="contact-icon">🐙</span>
+                                <span>GitHub</span>
+                            </a>
+                        </div>
+                        <div class="contact-item">
+                            <a href="mailto:sandhiya8366@gmail.com" class="contact-link">
+                                <span class="contact-icon">✉️</span>
+                                <span>Email</span>
+                            </a>
+                        </div>
+                        <div class="contact-item">
+                            <a href="#" id="resumeLink" target="_blank" class="contact-link">
+                                <span class="contact-icon">📄</span>
+                                <span>Resume</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FEEDBACK (NEW SECTION) -->
+            <section id="feedback" class="section">
+                <div class="glass-card">
+                    <div class="feedback-container">
+                        <h2 class="feedback-title">⭐ RATE THIS PORTFOLIO ⭐</h2>
+                        
+                        <!-- Star Rating -->
+                        <div class="rating-stars" id="starRating">
+                            <span class="star" data-rating="1">★</span>
+                            <span class="star" data-rating="2">★</span>
+                            <span class="star" data-rating="3">★</span>
+                            <span class="star" data-rating="4">★</span>
+                            <span class="star" data-rating="5">★</span>
+                        </div>
+
+                        <!-- Feedback Options -->
+                        <div class="feedback-options">
+                            <button class="feedback-option" data-feedback="good">GOOD</button>
+                            <button class="feedback-option" data-feedback="better">BETTER</button>
+                            <button class="feedback-option" data-feedback="excellent">EXCELLENT</button>
+                        </div>
+
+                        <!-- Feedback Message -->
+                        <div class="feedback-message" id="feedbackMessage">
+                            Click on stars or buttons to share your experience ✨
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        // ==================== PORTFOLIO DATA ====================
+        const PORTFOLIO = {
+            skills: [
+                { name: "C", status: "Intermediate" },
+                { name: "C++", status: "Intermediate" },
+                { name: "Java", status: "In Phase of Learning" },
+                { name: "STM32", status: "Intermediate" },
+                { name: "Arduino", status: "Intermediate" },
+                { name: "IoT", status: "Intermediate" },
+                { name: "MATLAB", status: "Intermediate" },
+                { name: "HTML", status: "Intermediate" },
+                { name: "CSS", status: "Intermediate" },
+                { name: "VS Code", status: "Working" },
+                { name: "Problem Solving", status: "Intermediate" },
+                { name: "Teamwork", status: "Advanced" }
+            ],
+            projects: [
+                {
+                    title: "AI-Based Machine Fault Prediction",
+                    details: [
+                        "STM32 microcontroller with edge AI",
+                        "Real-time sensor data processing",
+                        "Edge AI inference for anomaly detection",
+                        "IoT-based alert system via MQTT",
+                        "Predictive maintenance algorithms"
+                    ]
+                },
+                {
+                    title: "Automatic Conveyor Belt",
+                    details: [
+                        "Arduino-based control logic",
+                        "Ultrasonic object detection",
+                        "Servo motor sorting mechanism",
+                        "LCD display interface",
+                        "Adjustable speed control"
+                    ]
+                }
+            ]
+        };
+
+        // ==================== GLOBAL VARIABLES ====================
+        let canvas, ctx;
+        let width, height;
+        let nodes = [];
+        let activeNode = 0;
+        let particles = [];
+        let currentTheme = 'robotic';
+        let projectIndex = 0;
+        let soundEnabled = true;
+        let animationFrame;
+        let synth = window.speechSynthesis;
+        let currentRating = 0;
+
+        // ==================== ROBOT CURSOR ====================
+        const robotCursor = document.getElementById('robotCursor');
+        const speakingIndicator = document.getElementById('speakingIndicator');
+
+        document.addEventListener('mousemove', (e) => {
+            robotCursor.style.left = e.clientX + 'px';
+            robotCursor.style.top = e.clientY + 'px';
+            
+            // Create trail effect
+            if (Math.random() < 0.3) {
+                createTrail(e.clientX, e.clientY);
+            }
+        });
+
+        function createTrail(x, y) {
+            const trail = document.createElement('div');
+            trail.className = 'cursor-trail';
+            trail.style.left = x + 'px';
+            trail.style.top = y + 'px';
+            document.body.appendChild(trail);
+            
+            setTimeout(() => {
+                trail.remove();
+            }, 1000);
+        }
+
+        // ==================== TEXT TO SPEECH ====================
+        function speakText(text) {
+            if (!synth) return;
+            
+            // Cancel any ongoing speech
+            synth.cancel();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.9;
+            utterance.pitch = 1.1;
+            utterance.volume = 1;
+            utterance.voice = synth.getVoices().find(voice => voice.lang.includes('en'));
+            
+            // Show speaking indicator
+            speakingIndicator.classList.add('active');
+            
+            utterance.onend = () => {
+                speakingIndicator.classList.remove('active');
+            };
+            
+            utterance.onerror = () => {
+                speakingIndicator.classList.remove('active');
+            };
+            
+            synth.speak(utterance);
+        }
+
+        // Add click-to-speak to all content elements
+        function addSpeechToElements() {
+            const speakableElements = document.querySelectorAll(
+                '.section-title, .about-card, .philosophy-quote, .skill-item, .internship-detail, .achievement-item, .project-card, .contact-link, .neural-name, .vision-text, .feedback-option, .star'
+            );
+            
+            speakableElements.forEach(element => {
+                element.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    let text = '';
+                    
+                    if (element.classList.contains('about-card')) {
+                        const title = element.querySelector('h3')?.textContent || '';
+                        const desc = element.querySelector('p')?.textContent || '';
+                        text = `${title}. ${desc}`;
+                    } else if (element.classList.contains('skill-item')) {
+                        const name = element.querySelector('.skill-name span:first-child')?.textContent || '';
+                        const status = element.querySelector('.skill-name span:last-child')?.textContent || '';
+                        text = `${name}, ${status}`;
+                    } else if (element.classList.contains('internship-detail')) {
+                        const title = element.querySelector('h4')?.textContent || '';
+                        const desc = element.querySelector('p')?.textContent || '';
+                        text = `${title}. ${desc}`;
+                    } else if (element.classList.contains('achievement-item')) {
+                        const title = element.querySelector('h3')?.textContent || '';
+                        const desc = element.querySelector('p')?.textContent || '';
+                        text = `${title}. ${desc}`;
+                    } else if (element.classList.contains('project-card')) {
+                        const title = element.querySelector('h3')?.textContent || '';
+                        const details = Array.from(element.querySelectorAll('li')).map(li => li.textContent).join('. ');
+                        text = `${title}. Features include: ${details}`;
+                    } else if (element.classList.contains('contact-link')) {
+                        text = element.querySelector('span:last-child')?.textContent || 'Contact link';
+                    } else if (element.classList.contains('feedback-option')) {
+                        text = `You selected ${element.textContent} feedback`;
+                    } else if (element.classList.contains('star')) {
+                        text = `${element.dataset.rating} star rating`;
+                    } else {
+                        text = element.textContent || '';
+                    }
+                    
+                    // Clean text and speak
+                    text = text.replace(/[⚡🔧🚀🏭🏆📡🔗🐙✉️📄★⭐]/g, '').trim();
+                    if (text) {
+                        speakText(text);
+                        
+                        // Create particle effect
+                        for (let i = 0; i < 10; i++) {
+                            particles.push({
+                                x: e.clientX,
+                                y: e.clientY,
+                                vx: (Math.random() - 0.5) * 8,
+                                vy: (Math.random() - 0.5) * 8,
+                                life: 0.5,
+                                color: getGlowColor()
+                            });
+                        }
+                    }
+                });
+            });
+        }
+
+        // ==================== FEEDBACK SYSTEM ====================
+        function initFeedback() {
+            const stars = document.querySelectorAll('.star');
+            const feedbackOptions = document.querySelectorAll('.feedback-option');
+            const feedbackMessage = document.getElementById('feedbackMessage');
+
+            // Star rating
+            stars.forEach(star => {
+                star.addEventListener('click', () => {
+                    const rating = parseInt(star.dataset.rating);
+                    currentRating = rating;
+                    
+                    // Update stars
+                    stars.forEach((s, index) => {
+                        if (index < rating) {
+                            s.classList.add('active');
+                        } else {
+                            s.classList.remove('active');
+                        }
+                    });
+
+                    // Show message based on rating
+                    const messages = {
+                        1: "Thank you for your feedback! I'll work on improving.",
+                        2: "Thanks! I appreciate your honest feedback.",
+                        3: "Thank you! I'm glad you liked it.",
+                        4: "Great! I'm happy you enjoyed the portfolio.",
+                        5: "Excellent! Thank you so much for the perfect rating! ✨"
+                    };
+                    
+                    feedbackMessage.textContent = messages[rating] || "Thank you for your feedback!";
+                    
+                    // Create particle effect
+                    for (let i = 0; i < 20; i++) {
+                        particles.push({
+                            x: window.innerWidth / 2,
+                            y: window.innerHeight / 2,
+                            vx: (Math.random() - 0.5) * 10,
+                            vy: (Math.random() - 0.5) * 10,
+                            life: 0.8,
+                            color: getGlowColor()
+                        });
+                    }
+                });
+            });
+
+            // Feedback options
+            feedbackOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    const feedback = option.dataset.feedback;
+                    
+                    const messages = {
+                        good: "Thank you for your feedback! I'll continue to improve.",
+                        better: "Thanks! Your feedback motivates me to do better!",
+                        excellent: "Thank you so much! Your appreciation means a lot! ✨"
+                    };
+                    
+                    feedbackMessage.textContent = messages[feedback] || "Thank you for your feedback!";
+                    
+                    // Create particle effect
+                    for (let i = 0; i < 20; i++) {
+                        particles.push({
+                            x: window.innerWidth / 2,
+                            y: window.innerHeight / 2,
+                            vx: (Math.random() - 0.5) * 10,
+                            vy: (Math.random() - 0.5) * 10,
+                            life: 0.8,
+                            color: getGlowColor()
+                        });
+                    }
+                });
+            });
+        }
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            initCanvas();
+            initNodes();
+            initSkills();
+            initProjects();
+            initFeedback();
+            initEventListeners();
+            startAnimation();
+            addSpeechToElements();
+            
+            // Hide loader after 3 seconds
+            setTimeout(() => {
+                document.getElementById('neural-loader').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('neural-loader').style.display = 'none';
+                    document.getElementById('app').style.opacity = '1';
+                }, 1000);
+            }, 3000);
+        });
+
+        // ==================== CANVAS SETUP ====================
+        function initCanvas() {
+            canvas = document.getElementById('neuralCanvas');
+            ctx = canvas.getContext('2d');
+            resizeCanvas();
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                initNodes();
+            });
+        }
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+
+        function initNodes() {
+            nodes = [];
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radius = Math.min(width, height) * 0.35;
+            const labels = ['Home', 'About', 'Skills', 'Internship', 'Projects', 'Achievements', 'Contact', 'Feedback'];
+            
+            for (let i = 0; i < labels.length; i++) {
+                let angle = (i / labels.length) * Math.PI * 2 - Math.PI / 2;
+                let x, y;
+                
+                if (width < 768) {
+                    // Mobile: vertical layout
+                    x = centerX;
+                    y = 100 + i * 80;
+                } else if (width < 1024) {
+                    // Tablet: elliptical
+                    x = centerX + Math.cos(angle) * radius * 0.8;
+                    y = centerY + Math.sin(angle) * radius * 0.6;
+                } else {
+                    // Desktop: full circle
+                    x = centerX + Math.cos(angle) * radius;
+                    y = centerY + Math.sin(angle) * radius;
+                }
+                
+                nodes.push({
+                    label: labels[i],
+                    x, y,
+                    baseX: x,
+                    baseY: y,
+                    radius: 20,
+                    angle: angle,
+                    pulsePhase: i * 0.5
+                });
+            }
+        }
+
+        // ==================== ANIMATION LOOP ====================
+        function startAnimation() {
+            function animate() {
+                drawNeuralMap();
+                updateParticles();
+                animationFrame = requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        function drawNeuralMap() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // Background gradient
+            const gradient = ctx.createRadialGradient(width/2, height/2, 0, width/2, height/2, width);
+            gradient.addColorStop(0, getComputedStyle(document.body).getPropertyValue('--bg-start').trim());
+            gradient.addColorStop(1, getComputedStyle(document.body).getPropertyValue('--bg-end').trim());
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+            
+            const centerX = width / 2;
+            const centerY = height / 2;
+            
+            // Draw connections
+            nodes.forEach((node, index) => {
+                ctx.beginPath();
+                ctx.strokeStyle = index === activeNode ? getGlowColor() : 'rgba(255,255,255,0.1)';
+                ctx.lineWidth = index === activeNode ? 4 : 1;
+                ctx.shadowColor = getGlowColor();
+                ctx.shadowBlur = index === activeNode ? 30 : 0;
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(node.x, node.y);
+                ctx.stroke();
+            });
+            
+            // Draw nodes
+            nodes.forEach((node, index) => {
+                const pulse = Math.sin(Date.now() * 0.002 + node.pulsePhase) * 0.1 + 0.9;
+                const nodeRadius = node.radius * (index === activeNode ? 1.3 : 1) * pulse;
+                
+                ctx.shadowColor = getGlowColor();
+                ctx.shadowBlur = index === activeNode ? 40 : 20;
+                
+                // Node glow
+                ctx.beginPath();
+                const nodeGradient = ctx.createRadialGradient(node.x, node.y, 0, node.x, node.y, nodeRadius * 2);
+                nodeGradient.addColorStop(0, getGlowColor());
+                nodeGradient.addColorStop(0.5, 'rgba(255,255,255,0.3)');
+                nodeGradient.addColorStop(1, 'transparent');
+                ctx.fillStyle = nodeGradient;
+                ctx.arc(node.x, node.y, nodeRadius * 1.5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Node core
+                ctx.shadowBlur = 20;
+                ctx.beginPath();
+                ctx.fillStyle = index === activeNode ? getGlowColor() : 'white';
+                ctx.arc(node.x, node.y, nodeRadius * 0.5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Label
+                ctx.shadowBlur = 10;
+                ctx.font = 'bold 14px "Segoe UI"';
+                ctx.fillStyle = 'white';
+                ctx.fillText(node.label, node.x - 30, node.y - 30);
+            });
+            
+            ctx.shadowBlur = 0;
+        }
+
+        function updateParticles() {
+            if (Math.random() < 0.2 && activeNode !== null) {
+                const node = nodes[activeNode];
+                for (let i = 0; i < 5; i++) {
+                    particles.push({
+                        x: node.x,
+                        y: node.y,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: (Math.random() - 0.5) * 4,
+                        life: 1,
+                        color: getGlowColor()
+                    });
+                }
+            }
+            
+            particles = particles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.01;
+                return p.life > 0;
+            });
+            
+            particles.forEach(p => {
+                ctx.beginPath();
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 10;
+                ctx.arc(p.x, p.y, 3 * p.life, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            
+            ctx.globalAlpha = 1;
+        }
+
+        // ==================== NODE INTERACTION ====================
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            nodes.forEach((node, index) => {
+                const dx = x - node.x;
+                const dy = y - node.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                
+                if (dist < node.radius + 20) {
+                    activateNode(index);
+                    
+                    // Bump animation
+                    node.radius = 30;
+                    setTimeout(() => {
+                        node.radius = 20;
+                    }, 200);
+                    
+                    // Speak node name
+                    speakText(`Activating ${node.label} section`);
+                }
+            });
+        });
+
+        function activateNode(index) {
+            activeNode = index;
+            
+            // Update sections
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            const sections = ['home', 'about', 'skills', 'internship', 'projects', 'achievements', 'contact', 'feedback'];
+            document.getElementById(sections[index]).classList.add('active');
+            
+            // Create particle explosion
+            const node = nodes[index];
+            for (let i = 0; i < 30; i++) {
+                particles.push({
+                    x: node.x,
+                    y: node.y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10,
+                    life: 0.8,
+                    color: getGlowColor()
+                });
+            }
+        }
+
+        // ==================== SKILLS RENDERING ====================
+        function initSkills() {
+            const container = document.getElementById('skillsContainer');
+            container.innerHTML = ''; // Clear existing
+            PORTFOLIO.skills.forEach(skill => {
+                const skillEl = document.createElement('div');
+                skillEl.className = 'skill-item';
+                skillEl.innerHTML = `
+                    <div class="skill-name">
+                        <span>${skill.name}</span>
+                        <span style="color: var(--primary-glow); font-size: 0.9rem;">${skill.status}</span>
+                    </div>
+                `;
+                
+                skillEl.addEventListener('mouseenter', (e) => {
+                    for (let i = 0; i < 10; i++) {
+                        particles.push({
+                            x: e.clientX,
+                            y: e.clientY,
+                            vx: (Math.random() - 0.5) * 4,
+                            vy: (Math.random() - 0.5) * 4,
+                            life: 0.5,
+                            color: getGlowColor()
+                        });
+                    }
+                });
+                
+                container.appendChild(skillEl);
+            });
+        }
+
+        // ==================== PROJECTS CAROUSEL ====================
+        function initProjects() {
+            updateProjectCard();
+            
+            document.getElementById('prevProject').addEventListener('click', () => {
+                projectIndex = (projectIndex - 1 + PORTFOLIO.projects.length) % PORTFOLIO.projects.length;
+                updateProjectCard();
+                updateIndicators();
+            });
+            
+            document.getElementById('nextProject').addEventListener('click', () => {
+                projectIndex = (projectIndex + 1) % PORTFOLIO.projects.length;
+                updateProjectCard();
+                updateIndicators();
+            });
+            
+            // Auto-rotate every 60 seconds
+            setInterval(() => {
+                projectIndex = (projectIndex + 1) % PORTFOLIO.projects.length;
+                updateProjectCard();
+                updateIndicators();
+            }, 60000);
+            
+            // Create indicators
+            const indicators = document.getElementById('projectIndicators');
+            indicators.innerHTML = ''; // Clear existing
+            PORTFOLIO.projects.forEach((_, i) => {
+                const indicator = document.createElement('span');
+                indicator.className = `indicator ${i === 0 ? 'active' : ''}`;
+                indicator.addEventListener('click', () => {
+                    projectIndex = i;
+                    updateProjectCard();
+                    updateIndicators();
+                });
+                indicators.appendChild(indicator);
+            });
+        }
+
+        function updateProjectCard() {
+            const project = PORTFOLIO.projects[projectIndex];
+            const card = document.getElementById('projectCard');
+            card.innerHTML = `
+                <h3>${project.title}</h3>
+                <ul class="project-details">
+                    ${project.details.map(d => `<li>⚡ ${d}</li>`).join('')}
+                </ul>
+            `;
+        }
+
+        function updateIndicators() {
+            document.querySelectorAll('.indicator').forEach((ind, i) => {
+                ind.className = `indicator ${i === projectIndex ? 'active' : ''}`;
+            });
+        }
+
+        // ==================== COMMAND INTERFACE ====================
+        function initEventListeners() {
+            const commandInput = document.getElementById('commandInput');
+            const suggestions = document.querySelectorAll('.suggestion');
+            
+            commandInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    const cmd = commandInput.value.toLowerCase().trim();
+                    executeCommand(cmd);
+                    commandInput.value = '';
+                }
+            });
+            
+            suggestions.forEach(s => {
+                s.addEventListener('click', () => {
+                    executeCommand(s.dataset.cmd);
+                });
+            });
+            
+            // Theme switcher
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    switchTheme(btn.dataset.theme);
+                    speakText(`Switched to ${btn.dataset.theme} theme`);
+                });
+            });
+            
+            // Sound toggle
+            document.getElementById('soundToggle').addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                document.getElementById('soundToggle').innerHTML = `<span class="sound-icon">${soundEnabled ? '🔊' : '🔇'}</span>`;
+                speakText(soundEnabled ? 'Sound enabled' : 'Sound disabled');
+            });
+            
+            // Activate neural button
+            document.getElementById('activateNeural').addEventListener('click', () => {
+                activateNode(0);
+                speakText('Neural interface activated');
+            });
+            
+            // Resume link (placeholder)
+            document.getElementById('resumeLink').addEventListener('click', (e) => {
+                e.preventDefault();
+                speakText('Resume download link will be added here');
+            });
+        }
+
+        function executeCommand(cmd) {
+            const sections = ['home', 'about', 'skills', 'internship', 'projects', 'achievements', 'contact', 'feedback'];
+            const index = sections.indexOf(cmd);
+            if (index !== -1) {
+                activateNode(index);
+                speakText(`Navigating to ${cmd} section`);
+            }
+        }
+
+        function switchTheme(theme) {
+            document.body.className = `theme-${theme}`;
+            currentTheme = theme;
+        }
+
+        function getGlowColor() {
+            return getComputedStyle(document.body).getPropertyValue('--primary-glow').trim();
+        }
+
+        // ==================== CLEANUP ====================
+        window.addEventListener('beforeunload', () => {
+            if (animationFrame) {
+                cancelAnimationFrame(animationFrame);
+            }
+            if (synth) {
+                synth.cancel();
+            }
+        });
+    </script>
+</body>
+</html>
